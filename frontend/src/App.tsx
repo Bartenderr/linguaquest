@@ -9,6 +9,7 @@ import EasyLevel from './pages/EasyLevel';
 import MediumLevel from './pages/MediumLevel';
 import HardLevel from './pages/HardLevel';
 import Summary from './pages/Summary';
+import WelcomeProject from './pages/WelcomeProject';
 import AdminLogin from './pages/admin/AdminLogin';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminAudio from './pages/admin/AdminAudio';
@@ -48,7 +49,8 @@ export default function App() {
           <Route path="/level/easy" element={<ProtectedRoute minLevel="easy"><EasyLevel /></ProtectedRoute>} />
           <Route path="/level/medium" element={<ProtectedRoute minLevel="medium"><MediumLevel /></ProtectedRoute>} />
           <Route path="/level/hard" element={<ProtectedRoute minLevel="hard"><HardLevel /></ProtectedRoute>} />
-          <Route path="/summary" element={<ProtectedRoute minLevel="summary"><Summary /></ProtectedRoute>} />
+          <Route path="/summary" element={<ProtectedRoute minLevel="hard"><Summary /></ProtectedRoute>} />
+          <Route path="/welcome" element={<ProtectedRoute><WelcomeProject /></ProtectedRoute>} />
 
           {/* Admin */}
           <Route path="/admin" element={<AdminLogin />} />

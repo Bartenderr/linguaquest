@@ -1,10 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useGameStore } from '../store/gameStore';
 import Mascot from '../components/Mascot';
 import Confetti from '../components/Confetti';
 import ThemeToggle from '../components/ThemeToggle';
+import { getRankFromScore } from '../lib/rankUtils';
 
 type BadgeTier = 'bronze' | 'silver' | 'gold' | 'diamond';
 
@@ -36,9 +38,9 @@ function AnimatedScore({ target }: { target: number }) {
 }
 
 export default function Summary() {
-  const { easyResults, mediumResults, hardResults, badge, totalScore, languageSet, resetSession } = useGameStore();
-  const [mainUrl, setMainUrl] = useState<string | null>(null);
-  const [completing, setCompleting] = useState(false);
+  const navigate = useNavigate();
+  const { easyResults, mediumResults, hardResults, badge, totalScore, languageSet, resetSession, setBadge, setTotalScore } = useGameStore();
+
   const [serverBadge, setServerBadge] = useState<BadgeTier | null>(null);
   const [serverScore, setServerScore] = useState<number | null>(null);
   const [showConfetti, setShowConfetti] = useState(false);
@@ -57,29 +59,27 @@ export default function Summary() {
   const displayBadge = (serverBadge ?? badge ?? 'bronze') as BadgeTier;
   const displayScore = serverScore ?? totalScore;
   const badgeCfg = BADGE_CONFIG[displayBadge];
+  const rank = getRankFromScore(displayScore);
 
   useEffect(() => {
     const complete = async () => {
       try {
         const res = await api.session.complete();
-        setMainUrl(res.mainProjectUrl);
+        // Store mainProjectUrl for the welcome page
+        sessionStorage.setItem('mainProjectUrl', res.mainProjectUrl ?? '');
         setServerBadge(res.badge as BadgeTier);
         setServerScore(res.totalScore);
-      } catch {}
+        setBadge(res.badge as 'bronze' | 'silver' | 'gold' | 'diamond');
+        setTotalScore(res.totalScore);
+      } catch {
+        // Best-effort — still show the page with local scores
+      }
     };
     complete();
 
-    // Trigger animations
     setTimeout(() => { setShowBadge(true); setShowConfetti(true); }, 400);
     setTimeout(() => setShowConfetti(false), 4000);
-  }, []);
-
-  const handleEnterProject = async () => {
-    setCompleting(true);
-    if (mainUrl) window.location.href = mainUrl;
-    else alert('Main project URL not available. Check your backend configuration.');
-    setCompleting(false);
-  };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="min-h-screen flex flex-col" style={{ background: 'var(--color-bg)' }}>
@@ -93,7 +93,8 @@ export default function Summary() {
       </header>
 
       <main className="flex-1 max-w-2xl mx-auto w-full px-4 py-6 flex flex-col gap-8">
-        {/* Badge reveal */}
+
+        {/* Badge + mascot reveal */}
         <motion.div
           className="flex flex-col items-center gap-4 text-center"
           initial={{ opacity: 0, y: 20 }}
@@ -107,7 +108,11 @@ export default function Summary() {
             animate={showBadge ? { scale: 1, rotate: 0 } : {}}
             transition={{ type: 'spring', stiffness: 200, damping: 14, delay: 0.3 }}
             className="w-36 h-36 rounded-full flex flex-col items-center justify-center"
-            style={{ background: badgeCfg.bg, border: `3px solid ${badgeCfg.color}`, boxShadow: `0 8px 32px ${badgeCfg.color}44` }}
+            style={{
+              background: badgeCfg.bg,
+              border: `3px solid ${badgeCfg.color}`,
+              boxShadow: `0 8px 32px ${badgeCfg.color}44`,
+            }}
           >
             <span className="text-5xl">{badgeCfg.emoji}</span>
             <span className="text-sm font-display font-bold mt-1" style={{ color: badgeCfg.color }}>
@@ -124,7 +129,7 @@ export default function Summary() {
             </p>
           </motion.div>
 
-          {/* Total score */}
+          {/* Total score odometer */}
           <motion.div
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -135,9 +140,20 @@ export default function Summary() {
             <AnimatedScore target={displayScore} />
             <span className="text-2xl ml-1 font-body font-normal" style={{ color: 'var(--color-text-secondary)' }}>pts</span>
           </motion.div>
+
+          {/* Rank sneak-peek */}
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 1.3 }}
+            className="px-4 py-2 rounded-pill text-sm font-body font-semibold"
+            style={{ background: rank.bg, color: rank.color, border: `1px solid ${rank.border}` }}
+          >
+            {rank.emoji} You earned the <strong>{rank.label}</strong> rank
+          </motion.div>
         </motion.div>
 
-        {/* Score breakdown */}
+        {/* Score breakdown cards */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -145,9 +161,9 @@ export default function Summary() {
           className="grid grid-cols-3 gap-4"
         >
           {[
-            { level: 'Easy', emoji: '🟢', score: easyScore, desc: `${easyResults.filter(r => r.isCorrect).length}/${easyResults.length} correct` },
+            { level: 'Easy',   emoji: '🟢', score: easyScore,   desc: `${easyResults.filter(r => r.isCorrect).length}/${easyResults.length} correct` },
             { level: 'Medium', emoji: '🟡', score: mediumScore, desc: 'Best transcription score' },
-            { level: 'Hard', emoji: '🔴', score: hardScore, desc: 'Average across tasks' },
+            { level: 'Hard',   emoji: '🔴', score: hardScore,   desc: 'Average across tasks' },
           ].map(({ level, emoji, score, desc }) => (
             <div key={level} className="card p-4 text-center">
               <div className="text-2xl mb-1">{emoji}</div>
@@ -157,9 +173,7 @@ export default function Summary() {
               <div className="text-3xl font-display font-bold mb-1" style={{ color: 'var(--color-text-primary)' }}>
                 {score}<span className="text-sm font-body font-normal">%</span>
               </div>
-              <div className="text-xs font-body" style={{ color: 'var(--color-text-secondary)' }}>
-                {desc}
-              </div>
+              <div className="text-xs font-body" style={{ color: 'var(--color-text-secondary)' }}>{desc}</div>
               <div className="progress-bar mt-2">
                 <motion.div
                   className="progress-fill"
@@ -181,29 +195,28 @@ export default function Summary() {
             className="card p-4 text-center"
           >
             <p className="text-sm font-body" style={{ color: 'var(--color-text-secondary)' }}>
-              Qualified for: <span className="font-semibold" style={{ color: 'var(--color-text-primary)' }}>{languageSet.name} Transcription Project</span>
+              Qualified for:{' '}
+              <span className="font-semibold" style={{ color: 'var(--color-text-primary)' }}>
+                {languageSet.name} Transcription Project
+              </span>
             </p>
           </motion.div>
         )}
 
-        {/* CTA buttons */}
+        {/* CTA */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 1.2 }}
-          className="flex flex-col gap-3"
+          transition={{ delay: 1.4 }}
+          className="flex flex-col gap-3 pb-8"
         >
           <button
-            onClick={handleEnterProject}
-            disabled={completing}
+            onClick={() => navigate('/welcome')}
             className="btn-accent text-lg py-4 flex items-center justify-center gap-2"
           >
-            {completing ? 'Loading…' : 'Enter the Main Project →'}
+            See My Rank & Enter the Project →
           </button>
-          <button
-            onClick={resetSession}
-            className="btn-secondary text-sm"
-          >
+          <button onClick={resetSession} className="btn-secondary text-sm">
             Start Over (New Session)
           </button>
         </motion.div>
