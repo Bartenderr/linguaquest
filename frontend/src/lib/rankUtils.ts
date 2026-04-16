@@ -81,7 +81,7 @@ export const RANKS: RankConfig[] = [
     earningsMultiplier: 1.4,
     earningsLabel: '+40% rate',
     taskPool: 'Priority queue',
-    description: 'Strong accuracy across all levels. You're in the priority pool.',
+    description: "Strong accuracy across all levels. You're in the priority pool.",
     perks: ['Priority task queue', '+40% earnings bonus', 'Complex sentence tasks', 'Faster task assignment'],
   },
   {
