@@ -1,0 +1,119 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model AccessCode {
+  id            String    @id @default(cuid())
+  code          String    @unique
+  type          String    @default("multi_use") // "single_use" | "multi_use"
+  maxUses       Int?
+  useCount      Int       @default(0)
+  languageSetId String
+  languageSet   LanguageSet @relation(fields: [languageSetId], references: [id])
+  expiresAt     DateTime?
+  createdBy     String    @default("admin")
+  isRevoked     Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  sessions      Session[]
+}
+
+model Session {
+  id                   String    @id @default(cuid())
+  accessCodeId         String
+  accessCode           AccessCode @relation(fields: [accessCodeId], references: [id])
+  nickname             String?
+  startedAt            DateTime  @default(now())
+  completedAt          DateTime?
+  currentLevel         String    @default("onboarding")
+  easyScore            Float?
+  mediumScore          Float?
+  hardScore            Float?
+  totalScore           Float     @default(0)
+  badge                String?
+  isFlaggedForReview   Boolean   @default(false)
+  answers              SessionAnswer[]
+}
+
+model LanguageSet {
+  id                 String       @id @default(cuid())
+  name               String
+  code               String       @unique
+  instructionAudioUrl String?
+  instructionText    String?
+  createdAt          DateTime     @default(now())
+  accessCodes        AccessCode[]
+  audioItems         AudioItem[]
+}
+
+model AudioItem {
+  id              String    @id @default(cuid())
+  languageSetId   String
+  languageSet     LanguageSet @relation(fields: [languageSetId], references: [id])
+  level           String    // "easy" | "medium" | "hard"
+  subMode         String?   // "full" | "gap_fill" | "correction"
+  fileUrl         String
+  durationSeconds Float?
+  tags            String    @default("[]") // JSON array stored as string
+  difficulty      Int       @default(3)
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  transcript      Transcript?
+  distractors     Distractor[]
+  answers         SessionAnswer[]
+}
+
+model Transcript {
+  id                String    @id @default(cuid())
+  audioItemId       String    @unique
+  audioItem         AudioItem @relation(fields: [audioItemId], references: [id])
+  correctTranscript String
+  correctStripped   String?
+  gapTemplate       String?   // JSON: { template: string, gaps: {index, answer}[] }
+  errorTemplate     String?   // JSON: { template: string, errors: {start, end, correct}[] }
+  createdAt         DateTime  @default(now())
+}
+
+model Distractor {
+  id          String    @id @default(cuid())
+  audioItemId String
+  audioItem   AudioItem @relation(fields: [audioItemId], references: [id])
+  text        String
+  errorType   String?   // "wrong_diacritics" | "wrong_word" | "wrong_order"
+}
+
+model SessionAnswer {
+  id           String    @id @default(cuid())
+  sessionId    String
+  session      Session   @relation(fields: [sessionId], references: [id])
+  audioItemId  String
+  audioItem    AudioItem @relation(fields: [audioItemId], references: [id])
+  level        String
+  userInput    String
+  score        Float?
+  feedbackType String?
+  timeTakenMs  Int?
+  submittedAt  DateTime  @default(now())
+}
+
+model AdminUser {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  totpSecret   String?
+  totpEnabled  Boolean   @default(false)
+  lastLogin    DateTime?
+  createdAt    DateTime  @default(now())
+}
+
+model AttemptLog {
+  id        String   @id @default(cuid())
+  ip        String
+  code      String
+  success   Boolean
+  createdAt DateTime @default(now())
+}

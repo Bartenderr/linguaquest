@@ -1,0 +1,14 @@
+{
+  "code": "yo",
+  "name": "Yoruba",
+  "diacritics": ["à", "á", "è", "é", "ì", "í", "ò", "ó", "ù", "ú", "ọ", "ẹ", "ṣ", "n̄", "À", "Á", "È", "É", "Ì", "Í", "Ò", "Ó", "Ù", "Ú", "Ọ", "Ẹ", "Ṣ"],
+  "passingScore": 50,
+  "keyboardChars": ["à", "á", "è", "é", "ì", "í", "ò", "ó", "ù", "ú", "ọ", "Ọ", "ẹ", "Ẹ", "ṣ", "Ṣ", "n̄"],
+  "underdotMap": {
+    "o": "ọ", "O": "Ọ",
+    "e": "ẹ", "E": "Ẹ",
+    "s": "ṣ", "S": "Ṣ"
+  },
+  "instructionAudioUrl": null,
+  "instructionText": "Yoruba is a tonal language spoken by over 40 million people. Every word has a tone (high, mid, or low) marked by accent marks. The letters ọ, ẹ, and ṣ have dots underneath and represent distinct sounds. Missing these marks changes the meaning of words completely — for example, 'ọba' means king, but 'oba' means a different thing entirely."
+}
